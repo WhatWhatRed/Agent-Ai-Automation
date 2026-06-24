@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeadFlow AI — Demo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; }
+
+  .topbar { background: #1a1a1a; color: white; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; }
+  .topbar .logo { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .topbar .logo span { color: #4ade80; }
+  .badge-live { background: #4ade80; color: #0a2e14; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 20px; }
+
+  .hero { background: #1a1a1a; color: white; padding: 32px 20px 40px; text-align: center; }
+  .hero h1 { font-size: 26px; font-weight: 700; line-height: 1.2; margin-bottom: 8px; }
+  .hero h1 span { color: #4ade80; }
+  .hero p { color: #9ca3af; font-size: 14px; line-height: 1.6; max-width: 340px; margin: 0 auto; }
+
+  .stats-row { display: flex; gap: 1px; background: #333; border-top: 1px solid #333; }
+  .stat { flex: 1; background: #111; padding: 14px 8px; text-align: center; }
+  .stat .num { font-size: 20px; font-weight: 700; color: #4ade80; }
+  .stat .lbl { font-size: 11px; color: #6b7280; margin-top: 2px; }
+
+  /* API Key Banner */
+  .key-banner { background: #0f172a; border-bottom: 1px solid #1e293b; padding: 16px 20px; }
+  .key-banner-title { font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .key-row { display: flex; gap: 8px; }
+  .key-row input { flex: 1; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; font-size: 13px; color: #e2e8f0; font-family: monospace; outline: none; transition: border-color 0.15s; }
+  .key-row input:focus { border-color: #4ade80; }
+  .key-row button { background: #4ade80; color: #052e16; border: none; border-radius: 8px; padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .key-row button:hover { background: #86efac; }
+  .key-status { font-size: 12px; color: #64748b; margin-top: 7px; }
+  .key-status.ok { color: #4ade80; }
+  .key-status.err { color: #f87171; }
+
+  .section { padding: 20px; }
+  .section-title { font-size: 13px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+
+  .lead-card { background: white; border-radius: 12px; border: 1px solid #e5e5e3; margin-bottom: 10px; overflow: hidden; }
+  .lead-header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; }
+  .lead-header:hover { background: #fafafa; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; flex-shrink: 0; }
+  .av-blue { background: #dbeafe; color: #1d4ed8; }
+  .av-purple { background: #ede9fe; color: #6d28d9; }
+  .av-amber { background: #fef3c7; color: #92400e; }
+  .lead-info { flex: 1; min-width: 0; }
+  .lead-name { font-size: 15px; font-weight: 600; }
+  .lead-sub { font-size: 12px; color: #6b7280; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lead-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .tag { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 20px; }
+  .tag-hot { background: #fee2e2; color: #991b1b; }
+  .tag-warm { background: #fef3c7; color: #92400e; }
+  .tag-new { background: #d1fae5; color: #065f46; }
+  .lead-time { font-size: 11px; color: #9ca3af; }
+  .lead-body { border-top: 1px solid #f0f0ee; padding: 14px 16px; display: none; }
+  .lead-body.open { display: block; }
+  .msg-preview { background: #f5f5f3; border-radius: 8px; padding: 12px; font-size: 13px; color: #374151; line-height: 1.6; margin-bottom: 12px; border-left: 3px solid #4ade80; }
+  .msg-label { font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; }
+  .action-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { border: none; border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: opacity 0.15s; }
+  .btn:hover { opacity: 0.85; }
+  .btn-green { background: #4ade80; color: #052e16; }
+  .btn-outline { background: white; color: #374151; border: 1px solid #e5e5e3; }
+  .btn-sm { padding: 7px 12px; font-size: 12px; }
+
+  /* Composer */
+  .composer { background: white; border-radius: 12px; border: 1px solid #e5e5e3; overflow: hidden; }
+  .composer-top { padding: 14px 16px; border-bottom: 1px solid #f0f0ee; }
+  .composer-top label { font-size: 13px; font-weight: 600; color: #374151; display: block; margin-bottom: 8px; }
+  .composer textarea { width: 100%; border: 1px solid #e5e5e3; border-radius: 8px; padding: 10px; font-size: 13px; font-family: inherit; resize: none; color: #1a1a1a; background: #fafafa; }
+  .composer textarea:focus { outline: none; border-color: #4ade80; background: white; }
+  .composer-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 16px; }
+  .field-group label { font-size: 12px; font-weight: 600; color: #6b7280; display: block; margin-bottom: 5px; }
+  .field-group select { width: 100%; border: 1px solid #e5e5e3; border-radius: 6px; padding: 8px 10px; font-size: 13px; font-family: inherit; background: white; color: #1a1a1a; }
+  .composer-bottom { padding: 12px 16px; border-top: 1px solid #f0f0ee; display: flex; justify-content: flex-end; }
+  .gen-btn { background: #1a1a1a; color: white; border: none; border-radius: 8px; padding: 10px 18px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .gen-btn:hover { background: #333; }
+  .gen-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Output */
+  .output-box { background: white; border-radius: 12px; border: 1px solid #e5e5e3; padding: 16px; margin-top: 12px; display: none; }
+  .output-box.visible { display: block; }
+  .output-label { font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .dot-green { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; display: inline-block; }
+  .dot-red { width: 7px; height: 7px; border-radius: 50%; background: #f87171; display: inline-block; }
+  .output-text { font-size: 14px; color: #1f2937; line-height: 1.65; white-space: pre-wrap; }
+  .output-text.error { color: #dc2626; background: #fef2f2; padding: 10px; border-radius: 6px; font-size: 13px; }
+  .copy-btn { background: #f5f5f3; border: 1px solid #e5e5e3; border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; color: #374151; margin-top: 10px; }
+  .copy-btn:hover { background: #efefed; }
+
+  /* Loading */
+  .loading-dots { display: inline-flex; gap: 4px; align-items: center; }
+  .loading-dots span { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; animation: bounce 1.2s ease-in-out infinite; }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,80%,100%{transform:scale(0.6);opacity:0.5} 40%{transform:scale(1);opacity:1} }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; margin-bottom: 14px; background: #f5f5f3; padding: 4px; border-radius: 10px; }
+  .tab { flex: 1; padding: 8px; text-align: center; font-size: 13px; font-weight: 600; border-radius: 7px; cursor: pointer; color: #6b7280; border: none; background: none; }
+  .tab.active { background: white; color: #1a1a1a; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Pitch tab */
+  .pitch-card { background: white; border-radius: 12px; border: 1px solid #e5e5e3; padding: 20px; margin-bottom: 10px; }
+  .pitch-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .pitch-card p { font-size: 14px; color: #4b5563; line-height: 1.6; }
+  .pitch-value { font-size: 22px; font-weight: 700; color: #16a34a; margin-top: 10px; }
+  .pitch-value span { font-size: 13px; color: #6b7280; font-weight: 400; }
+
+  .footer { padding: 24px 20px; text-align: center; }
+  .footer p { font-size: 12px; color: #9ca3af; }
+  .footer strong { color: #374151; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">LeadFlow <span>AI</span></div>
+  <div class="badge-live">● LIVE DEMO</div>
+</div>
+
+<div class="hero">
+  <h1>Your AI Sales Agent<br><span>Never Sleeps</span></h1>
+  <p>Automatically follows up with every lead, writes personalized messages, and books your calls — powered by Claude AI.</p>
+</div>
+
+<div class="stats-row">
+  <div class="stat"><div class="num">94%</div><div class="lbl">Open rate</div></div>
+  <div class="stat"><div class="num">3x</div><div class="lbl">More replies</div></div>
+  <div class="stat"><div class="num">0</div><div class="lbl">Hours manual work</div></div>
+</div>
+
+<!-- API KEY BANNER -->
+<div class="key-banner">
+  <div class="key-banner-title">🔑 Claude API Key</div>
+  <div class="key-row">
+    <input id="apiKeyInput" type="password" placeholder="Paste your key here: sk-ant-api03-..." autocomplete="off" />
+    <button onclick="saveKey()">Save</button>
+  </div>
+  <div class="key-status" id="keyStatus">
+    Get your free key at <strong style="color:#4ade80;">console.anthropic.com</strong> → API Keys → Create Key
+  </div>
+</div>
+
+<div class="section">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('leads')">Live Leads</button>
+    <button class="tab" onclick="switchTab('compose')">AI Composer</button>
+    <button class="tab" onclick="switchTab('pitch')">For Agents</button>
+  </div>
+
+  <!-- LEADS PANEL -->
+  <div class="panel active" id="tab-leads">
+    <div class="section-title">Active leads — auto-followed up</div>
+
+    <div class="lead-card">
+      <div class="lead-header" onclick="toggleLead(this)">
+        <div class="avatar av-blue">MR</div>
+        <div class="lead-info">
+          <div class="lead-name">Marcus Robinson</div>
+          <div class="lead-sub">Interested in 4BR Oakwood listing • $485k</div>
+        </div>
+        <div class="lead-meta">
+          <div class="tag tag-hot">🔥 Hot</div>
+          <div class="lead-time">2m ago</div>
+        </div>
+      </div>
+      <div class="lead-body">
+        <div class="msg-preview">
+          <div class="msg-label">AI sent this follow-up</div>
+          Hi Marcus! Thanks for checking out the Oakwood property. I noticed you viewed it twice — the 4th bedroom has been converted into a stunning home office, perfect for remote work. I have two showings left this weekend. Want me to hold Saturday at 11am for you?
+        </div>
+        <div class="action-row">
+          <button class="btn btn-green btn-sm">✓ Approve &amp; Send</button>
+          <button class="btn btn-outline btn-sm">✏️ Edit</button>
+          <button class="btn btn-outline btn-sm">📞 Call now</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lead-card">
+      <div class="lead-header" onclick="toggleLead(this)">
+        <div class="avatar av-purple">ST</div>
+        <div class="lead-info">
+          <div class="lead-name">Sarah Thompson</div>
+          <div class="lead-sub">First-time buyer • Pre-approval pending</div>
+        </div>
+        <div class="lead-meta">
+          <div class="tag tag-warm">⚡ Warm</div>
+          <div class="lead-time">18m ago</div>
+        </div>
+      </div>
+      <div class="lead-body">
+        <div class="msg-preview">
+          <div class="msg-label">AI sent this follow-up</div>
+          Hi Sarah! Congrats on starting your homebuying journey. I know pre-approval can feel overwhelming — I work with two lenders who can get you a decision in 24 hours with no impact on your credit score. Want me to make an intro? No pressure at all.
+        </div>
+        <div class="action-row">
+          <button class="btn btn-green btn-sm">✓ Approve &amp; Send</button>
+          <button class="btn btn-outline btn-sm">✏️ Edit</button>
+          <button class="btn btn-outline btn-sm">📅 Schedule call</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lead-card">
+      <div class="lead-header" onclick="toggleLead(this)">
+        <div class="avatar av-amber">DJ</div>
+        <div class="lead-info">
+          <div class="lead-name">David &amp; Janet Kim</div>
+          <div class="lead-sub">Upsizing • Budget $700k</div>
+        </div>
+        <div class="lead-meta">
+          <div class="tag tag-new">✦ New</div>
+          <div class="lead-time">Just now</div>
+        </div>
+      </div>
+      <div class="lead-body">
+        <div class="msg-preview">
+          <div class="msg-label">AI sent this follow-up</div>
+          Hi David and Janet! I saw you're looking to upsize — the Riverside community just had two listings come on within your budget, both with the extra space families usually need. Want a private tour this week before they hit the public market?
+        </div>
+        <div class="action-row">
+          <button class="btn btn-green btn-sm">✓ Approve &amp; Send</button>
+          <button class="btn btn-outline btn-sm">✏️ Edit</button>
+          <button class="btn btn-outline btn-sm">📋 View profile</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPOSE PANEL -->
+  <div class="panel" id="tab-compose">
+    <div class="section-title">Generate a personalized follow-up</div>
+    <div class="composer">
+      <div class="composer-top">
+        <label>Lead details</label>
+        <textarea id="leadContext" rows="3" placeholder="e.g. John viewed a 3BR condo twice, budget $350k, mentioned he wants a home office, hasn't responded in 2 days..."></textarea>
+      </div>
+      <div class="composer-fields">
+        <div class="field-group">
+          <label>Industry</label>
+          <select id="industry">
+            <option value="real estate">Real Estate</option>
+            <option value="home contracting">Home Contractor</option>
+            <option value="insurance">Insurance</option>
+            <option value="mortgage lending">Mortgage Lending</option>
+            <option value="solar sales">Solar Sales</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Message type</label>
+          <select id="msgType">
+            <option value="friendly follow-up text message">Follow-up text</option>
+            <option value="email with subject line">Full email</option>
+            <option value="voicemail script">Voicemail script</option>
+            <option value="re-engagement message after going cold">Re-engagement</option>
+          </select>
+        </div>
+      </div>
+      <div class="composer-bottom">
+        <button class="gen-btn" id="generateBtn" onclick="generateMessage()">
+          Generate with AI ↗
+        </button>
+      </div>
+    </div>
+
+    <div class="output-box" id="outputBox">
+      <div class="output-label">
+        <span class="dot-green" id="outputDot"></span>
+        <span id="outputLabelText">AI-generated message</span>
+      </div>
+      <div class="output-text" id="outputText"></div>
+      <button class="copy-btn" id="copyBtn" onclick="copyOutput()" style="display:none;">📋 Copy message</button>
+    </div>
+  </div>
+
+  <!-- PITCH PANEL -->
+  <div class="panel" id="tab-pitch">
+    <div class="section-title">Why real estate agents pay for this</div>
+    <div class="pitch-card">
+      <h3>🕐 The average agent loses 40% of leads</h3>
+      <p>Because they forget to follow up or follow up too late. Leads go cold in under 5 minutes. Your AI agent responds instantly, 24/7 — even while you're showing a house.</p>
+    </div>
+    <div class="pitch-card">
+      <h3>💬 Personalized, not generic</h3>
+      <p>The AI reads each lead's history and writes a message that feels like it came from you personally. Not a blast email.</p>
+    </div>
+    <div class="pitch-card">
+      <h3>📈 The math for one agent</h3>
+      <p>If an agent closes 1 extra deal per month from recovered leads, that's $8,000–$15,000 in commission. Your service costs:</p>
+      <div class="pitch-value">$500/mo <span>= pays for itself 16x over</span></div>
+    </div>
+    <div style="margin-top: 16px;">
+      <button class="btn btn-green" style="width:100%; justify-content:center; padding: 14px; font-size:14px;">
+        Book a free demo call →
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <p>Built with <strong>Claude AI</strong> by Anthropic</p>
+  <p style="margin-top:4px;">The AI Composer tab calls the real Claude API once you add your key above</p>
+</div>
+
+<script>
+// ── Tab switching ──────────────────────────────────────────────
+function switchTab(name) {
+  const names = ['leads', 'compose', 'pitch'];
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', names[i] === name));
+  document.querySelectorAll('.panel').forEach((p, i) => p.classList.toggle('active', names[i] === name));
+}
+
+// ── Lead cards ─────────────────────────────────────────────────
+function toggleLead(header) {
+  header.nextElementSibling.classList.toggle('open');
+}
+
+// ── API Key save / load ────────────────────────────────────────
+function saveKey() {
+  const raw = document.getElementById('apiKeyInput').value.trim();
+  if (!raw) {
+    setKeyStatus('Please paste your key first.', 'err');
+    return;
+  }
+  if (!raw.startsWith('sk-ant-')) {
+    setKeyStatus('That doesn\'t look right — Claude keys start with sk-ant-', 'err');
+    return;
+  }
+  localStorage.setItem('leadflow_key', raw);
+  document.getElementById('apiKeyInput').value = '••••••••••••' + raw.slice(-4);
+  setKeyStatus('✓ Key saved! Switch to AI Composer and generate a message.', 'ok');
+}
+
+function setKeyStatus(msg, type) {
+  const el = document.getElementById('keyStatus');
+  el.textContent = msg;
+  el.className = 'key-status' + (type ? ' ' + type : '');
+}
+
+function getKey() {
+  return localStorage.getItem('leadflow_key') || '';
+}
+
+// On load: restore saved key indicator
+window.addEventListener('load', () => {
+  const saved = getKey();
+  if (saved) {
+    document.getElementById('apiKeyInput').value = '••••••••••••' + saved.slice(-4);
+    setKeyStatus('✓ Key loaded — AI Composer is ready.', 'ok');
+  }
+});
+
+// ── Generate message ───────────────────────────────────────────
+async function generateMessage() {
+  const context = document.getElementById('leadContext').value.trim();
+  const industry = document.getElementById('industry').value;
+  const msgType = document.getElementById('msgType').value;
+  const apiKey = getKey();
+
+  // Validate inputs
+  if (!apiKey) {
+    switchTab('compose');
+    showOutput('⚠️ No API key found. Scroll up, paste your key from console.anthropic.com, and hit Save.', true);
+    return;
+  }
+  if (!context) {
+    showOutput('⚠️ Please describe the lead first — name, what they want, any details you know.', true);
+    return;
+  }
+
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+
+  // Show loading state
+  const outputBox = document.getElementById('outputBox');
+  outputBox.classList.add('visible');
+  document.getElementById('outputDot').className = 'dot-green';
+  document.getElementById('outputLabelText').textContent = 'Writing your message...';
+  document.getElementById('outputText').className = 'output-text';
+  document.getElementById('outputText').innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+  document.getElementById('copyBtn').style.display = 'none';
+
+  const prompt = `You are an expert sales copywriter for the ${industry} industry.
+Write a ${msgType} to follow up with this lead:
+
+Lead details: ${context}
+
+Rules:
+- Sound warm, human, and personal — not salesy or robotic
+- Be specific to their situation using the details given
+- Include ONE clear call to action
+- Keep it concise: under 120 words for texts/voicemails, under 200 for emails
+- If writing an email, include a Subject: line first, then a blank line, then the message
+- Write ONLY the message itself — no commentary, no "here is your message:", nothing else`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 400,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!res.ok) {
+      // Parse the error from Anthropic
+      let errMsg = `API error ${res.status}`;
+      try {
+        const errData = await res.json();
+        if (errData.error?.message) errMsg = errData.error.message;
+        if (res.status === 401) errMsg = 'Invalid API key. Double-check you copied the full key from console.anthropic.com.';
+        if (res.status === 429) errMsg = 'Rate limit hit — wait 30 seconds and try again.';
+        if (res.status === 402) errMsg = 'Your API account needs a credit card added at console.anthropic.com → Billing.';
+      } catch (_) {}
+      showOutput('❌ ' + errMsg, true);
+      return;
+    }
+
+    const data = await res.json();
+    const text = data?.content?.[0]?.text?.trim();
+    if (!text) {
+      showOutput('❌ Got an empty response — please try again.', true);
+      return;
+    }
+
+    // Success
+    document.getElementById('outputDot').className = 'dot-green';
+    document.getElementById('outputLabelText').textContent = 'AI-generated message';
+    document.getElementById('outputText').className = 'output-text';
+    document.getElementById('outputText').textContent = text;
+    document.getElementById('copyBtn').style.display = 'inline-block';
+
+  } catch (err) {
+    // Network-level error
+    showOutput('❌ Network error: ' + err.message + '\n\nMake sure you\'re connected to the internet and try again.', true);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = 'Generate with AI ↗';
+  }
+}
+
+function showOutput(msg, isError) {
+  const outputBox = document.getElementById('outputBox');
+  outputBox.classList.add('visible');
+  document.getElementById('outputDot').className = isError ? 'dot-red' : 'dot-green';
+  document.getElementById('outputLabelText').textContent = isError ? 'Something went wrong' : 'AI-generated message';
+  const el = document.getElementById('outputText');
+  el.className = isError ? 'output-text error' : 'output-text';
+  el.textContent = msg;
+  document.getElementById('copyBtn').style.display = isError ? 'none' : 'inline-block';
+}
+
+function copyOutput() {
+  const text = document.getElementById('outputText').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = '📋 Copy message', 2000);
+  }).catch(() => {
+    // Fallback for browsers that block clipboard
+    const el = document.getElementById('outputText');
+    const range = document.createRange();
+    range.selectNode(el);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    document.execCommand('copy');
+    window.getSelection().removeAllRanges();
+  });
+}
+</script>
+</body>
+</html>
